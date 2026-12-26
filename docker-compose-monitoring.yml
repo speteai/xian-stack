@@ -1,5 +1,5 @@
 x-logging: &x-logging
-  driver: local
+  driver: ${XIAN_CONTAINER_LOG_DRIVER:-local}
   options:
     max-size: "${XIAN_DOCKER_LOG_MAX_FILE_MB:-50}m"
     max-file: "${XIAN_DOCKER_LOG_MAX_FILES:-5}"
@@ -16,7 +16,7 @@ services:
   prometheus:
     logging: *x-logging
     profiles: ["monitoring"]
-    image: ${XIAN_PROMETHEUS_IMAGE:-prom/prometheus:v3.12.0}
+    image: ${XIAN_PROMETHEUS_IMAGE:-docker.io/prom/prometheus:v3.12.0}
     restart: always
     hostname: xian-stack-prometheus
     extra_hosts:
@@ -50,7 +50,7 @@ services:
   node-exporter:
     logging: *x-logging
     profiles: ["monitoring"]
-    image: ${XIAN_NODE_EXPORTER_IMAGE:-prom/node-exporter:v1.12.1}
+    image: ${XIAN_NODE_EXPORTER_IMAGE:-docker.io/prom/node-exporter:v1.12.1}
     restart: always
     hostname: xian-stack-node-exporter
     command: ["--path.rootfs=/host"]
@@ -62,7 +62,7 @@ services:
   grafana:
     logging: *x-logging
     profiles: ["monitoring"]
-    image: ${XIAN_GRAFANA_IMAGE:-grafana/grafana:12.4.5}
+    image: ${XIAN_GRAFANA_IMAGE:-docker.io/grafana/grafana:12.4.5}
     restart: always
     hostname: xian-stack-grafana
     depends_on:

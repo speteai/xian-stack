@@ -14,14 +14,16 @@ from malachite_localnet import GenesisProfile
 from validator_network import ValidatorNetwork
 
 
-@pytest.fixture
-def docker(monkeypatch):
+@pytest.fixture(params=["docker", "podman"])
+def docker(monkeypatch, request):
+    monkeypatch.setenv("XIAN_CONTAINER_RUNTIME", request.param)
     calls = []
     run = subprocess.run
 
     def record(command, *args, **kwargs):
-        if command[0] != "docker":
+        if command[0] not in ("docker", "podman"):
             return run(command, *args, **kwargs)
+        assert command[0] == request.param
         assert kwargs["check"] is True
         calls.append((command[1:], kwargs["input"]))
         return subprocess.CompletedProcess(command, 0, stdout=b"sha256:local\n")

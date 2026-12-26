@@ -60,7 +60,7 @@ async def public_image(runner):
     password = secrets.token_hex(24)
     os.environ["XIAN_POSTGRAPHILE_PASSWORD"] = password
     await command(
-        "docker",
+        db.engine,
         "exec",
         "-i",
         "-e",
@@ -102,7 +102,7 @@ async def public_image(runner):
     rpc = runner.nodes[0].rpc_url.replace("127.0.0.1", host)
     genesis = genesis_sha256(json.loads(runner.genesis_path(None).read_bytes()))
     cid = await command(
-        "docker",
+        db.engine,
         "run",
         "-d",
         *network,
@@ -118,10 +118,10 @@ async def public_image(runner):
     )
     try:
         if sys.platform != "linux":
-            port = (await command("docker", "port", cid, "5000")).split(":")[-1]
+            port = (await command(db.engine, "port", cid, "5000")).split(":")[-1]
         yield f"http://127.0.0.1:{port}"
     finally:
-        await command("docker", "rm", "-f", cid)
+        await command(db.engine, "rm", "-f", cid)
 
 
 class PublicReads:

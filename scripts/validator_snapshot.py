@@ -1,10 +1,10 @@
-"""Recover a stopped peer as a non-signing replica on a fresh Docker volume."""
+"""Recover a stopped peer as a non-signing replica on a fresh container volume."""
 
 import hashlib
 import json
 
 from localnet_matrict import require
-from validator_network import HOME, docker
+from validator_network import HOME, container_cli
 
 
 def offline(net, index, *command, source=None):
@@ -19,8 +19,8 @@ def offline(net, index, *command, source=None):
         f"{net.volume(index)}:{HOME}",
     ]
     if source is None:
-        return docker(*options, net.image, *command)
-    return docker(
+        return container_cli(*options, net.image, *command)
+    return container_cli(
         *options,
         "-i",
         "--entrypoint",
@@ -43,7 +43,7 @@ def restore_peer(net, index, point, trusted):
     height = str(point["height"])
     witness = net.home / "witness"
     offline(net, 0, "snapshot-witness", "--snapshot-height", height, "--output", f"{HOME}/witness")
-    docker("cp", f"{net.container(0)}:{HOME}/witness", str(witness))
+    container_cli("cp", f"{net.container(0)}:{HOME}/witness", str(witness))
     exported = offline(
         net,
         index,
@@ -55,7 +55,7 @@ def restore_peer(net, index, point, trusted):
         source=witness,
     )
     archive = net.home / "snapshot"
-    docker("cp", f"{net.container(index)}:{HOME}/snapshot", str(archive))
+    container_cli("cp", f"{net.container(index)}:{HOME}/snapshot", str(archive))
     report = json.loads(exported)
     with archive.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()

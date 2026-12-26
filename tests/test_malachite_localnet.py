@@ -605,10 +605,13 @@ def fake_intentkit(monkeypatch, tmp_path):
             sys.exit(1)
     """,
     )
+    (tmp_path / "podman").symlink_to(tmp_path / "docker")
     return log
 
 
-def test_native_intentkit_lifecycle(network, fake_intentkit):
+@pytest.mark.parametrize("engine", ["docker", "podman"])
+def test_native_intentkit_lifecycle(network, fake_intentkit, monkeypatch, engine):
+    monkeypatch.setenv("XIAN_CONTAINER_RUNTIME", engine)
     home, _, binaries = network
     log = fake_intentkit
     try:
@@ -621,6 +624,7 @@ def test_native_intentkit_lifecycle(network, fake_intentkit):
         assert "XIAN_LOCALNET_CHAIN_ID=" + started["chain_id"] in values
         assert ":" + str(started["nodes"][0]["rpc_url"].split(":")[-1]) in values
         assert "abci:26657" not in values
+        monkeypatch.delenv("XIAN_CONTAINER_RUNTIME")
         status = payload("status", home)
         assert status["intentkit_running"]
         assert status["intentkit"] == started["intentkit"]
@@ -628,6 +632,7 @@ def test_native_intentkit_lifecycle(network, fake_intentkit):
         stopped = payload("stop", home)
     assert stopped["intentkit_stopped"]
     calls = [json.loads(line) for line in log.read_text().splitlines()]
+    assert {Path(call["args"][0]).name for call in calls} == {engine}
     assert len({call["project"] for call in calls}) == 1
     assert any("down" in call["args"] for call in calls)
     assert settings.exists()

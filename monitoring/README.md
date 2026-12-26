@@ -13,14 +13,18 @@ series. Enable the cadence rule only on networks
 that produce blocks while idle. The peer thresholds assume a multi-node network.
 
 For a host running the node, set `XIAN_PROMETHEUS_CONFIG` to a config file
-with both metrics endpoints reachable from the Docker network. The example
+with both metrics endpoints reachable from the container network. The example
 uses `host.docker.internal`. On Linux the host gateway cannot access services
 bound only to loopback. Use private addresses accessible to Prometheus and
 restrict incoming connections to the monitoring network.
 
+Run both commands from `xian-stack`. Docker is the default. Add
+`XIAN_CONTAINER_RUNTIME=podman` to both commands for Podman Compose.
+Grafana data stays in the selected engine’s volume after shutdown.
+
 ```bash
-docker compose --profile monitoring -f docker-compose-monitoring.yml up -d
-docker compose --profile monitoring -f docker-compose-monitoring.yml down
+make monitoring-up
+make monitoring-down
 ```
 
 Prometheus and Grafana publish on loopback. Node exporter has read-only

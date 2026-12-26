@@ -8,8 +8,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+from container_runtime import container_runtime
 from malachite_localnet import GENESIS, NETWORK_KEY, VALIDATOR_KEY, GenesisProfile
-from validator_network import HOME, TLS_KEY, WORKSPACE, ValidatorNetwork, docker, pack
+from validator_network import HOME, TLS_KEY, WORKSPACE, ValidatorNetwork, container_cli, pack
 
 
 def transfer(home):
@@ -95,8 +96,10 @@ def preflight(home, ip, role, deploy):
 
 
 def initialize(image, home):
+    # Podman uses U to assign the tmpfs to the image user (10001:10001).
+    owner = "U" if container_runtime() == "podman" else "uid=10001,gid=10001"
     return json.loads(
-        docker(
+        container_cli(
             "run",
             "--rm",
             "-i",
@@ -108,7 +111,7 @@ def initialize(image, home):
             "--security-opt",
             "no-new-privileges:true",
             "--tmpfs",
-            f"{HOME}:rw,uid=10001,gid=10001,mode=0700",
+            f"{HOME}:rw,{owner},mode=0700",
             "--entrypoint",
             "/bin/sh",
             image,
@@ -122,7 +125,7 @@ def initialize(image, home):
 
 
 def rehearse(args):
-    image = docker("image", "inspect", "--format", "{{.Id}}", args.image)
+    image = container_cli("image", "inspect", "--format", "{{.Id}}", args.image)
     for profile in (GenesisProfile.STANDARD, GenesisProfile.MATRICT):
         with tempfile.TemporaryDirectory() as work:
             net = ValidatorNetwork(Path(work) / "chain", image)
