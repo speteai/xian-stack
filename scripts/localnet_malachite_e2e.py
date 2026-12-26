@@ -147,7 +147,7 @@ class MalachiteE2EMixin:
         ) as stream:
             stream.write(secrets.token_hex(24) + "\n")
         self.database = NativePostgres(
-            password_file, os.environ.get("XIAN_POSTGRES_IMAGE", "postgres:18.7")
+            password_file, os.environ.get("XIAN_POSTGRES_IMAGE", "docker.io/library/postgres:18.7")
         )
         self.native = NativeRuntime(network, app_bin, node_bin, self.socket_home)
         # Both PostgreSQL and peer proxies ask the OS for ephemeral ports.

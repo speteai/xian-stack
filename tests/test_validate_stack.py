@@ -18,7 +18,7 @@ def test_failed_intentkit_compose_check_leaves_env_absent(tmp_path):
         "export_stack_env() { :; }\n"
         "prepare_stack_dirs() { :; }\n"
         "require_stack_paths() { :; }\n"
-        "require_docker() { :; }\n"
+        "require_container_runtime() { XIAN_CONTAINER_RUNTIME=docker; }\n"
         "require_uv() { :; }\n"
     )
     (scripts / "release_manifest.py").touch()

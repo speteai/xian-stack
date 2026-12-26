@@ -1,4 +1,4 @@
-"""Fresh five-validator Docker rehearsal, driven by separate host tooling.
+"""Fresh five-validator container rehearsal, driven by separate host tooling.
 
 Use initialize(profile), optionally fund additional test wallets in the local
 genesis, then install() and start(). Stop all validators before exporting a
@@ -17,6 +17,7 @@ from contextlib import ExitStack
 from ipaddress import IPv4Network
 from pathlib import Path
 
+from container_runtime import container_runtime
 from malachite_localnet import (
     GENESIS,
     LOOPBACK,
@@ -32,9 +33,9 @@ TLS_KEY = "peer-tls.key"
 WORKSPACE = Path(__file__).resolve().parents[2]
 
 
-def docker(*args: str, data: bytes | None = None) -> str:
+def container_cli(*args: str, data: bytes | None = None) -> str:
     result = subprocess.run(
-        ["docker", *args], input=data, stdout=subprocess.PIPE, check=True, timeout=120
+        [container_runtime(), *args], input=data, stdout=subprocess.PIPE, check=True, timeout=120
     )
     return result.stdout.decode().strip()
 
@@ -134,10 +135,10 @@ class ValidatorNetwork:
 
     def install(self) -> None:
         """Resolve the local tag once so all five peers run the same image."""
-        self.image = docker("image", "inspect", "--format", "{{.Id}}", self.image)
+        self.image = container_cli("image", "inspect", "--format", "{{.Id}}", self.image)
         roster = json.loads((self.home / "peer-roster.json").read_text())
-        docker("network", "create", "--subnet", str(self.subnet), self.name)
-        self._resources.callback(docker, "network", "rm", self.name)
+        container_cli("network", "create", "--subnet", str(self.subnet), self.name)
+        self._resources.callback(container_cli, "network", "rm", self.name)
         for node in self.network.nodes:
             config = self._config(node.index, roster)
             (self.network.node_home(node) / "node.json").write_text(json.dumps(config))
@@ -159,8 +160,8 @@ class ValidatorNetwork:
         init = "init-snapshot" if index == self._replica else "init"
         name = self.container(index)
         volume = self.volume(index)
-        docker("volume", "create", volume)
-        self._resources.callback(docker, "volume", "rm", volume)
+        container_cli("volume", "create", volume)
+        self._resources.callback(container_cli, "volume", "rm", volume)
         options = (
             "--read-only",
             "--user",
@@ -174,7 +175,7 @@ class ValidatorNetwork:
             "--volume",
             f"{volume}:{HOME}",
         )
-        docker(
+        container_cli(
             "run",
             "--rm",
             "-i",
@@ -189,7 +190,7 @@ class ValidatorNetwork:
             data=bundle,
         )
         rpc = self.network.nodes[index].rpc_port
-        docker(
+        container_cli(
             "create",
             "--name",
             name,
@@ -204,7 +205,7 @@ class ValidatorNetwork:
             *options,
             self.image,
         )
-        self._resources.callback(docker, "rm", "-f", name)
+        self._resources.callback(container_cli, "rm", "-f", name)
 
     def _targets(self, index: int | None) -> list[str]:
         if index is None:
@@ -212,16 +213,16 @@ class ValidatorNetwork:
         return [self.container(index)]
 
     def start(self, index: int | None = None) -> None:
-        docker("start", *self._targets(index))
+        container_cli("start", *self._targets(index))
 
     def stop(self, index: int | None = None) -> None:
-        docker("stop", *self._targets(index))
+        container_cli("stop", *self._targets(index))
 
     def kill(self, index: int) -> None:
-        docker("kill", self.container(index))
+        container_cli("kill", self.container(index))
 
     def restart(self, index: int) -> None:
-        docker("restart", self.container(index))
+        container_cli("restart", self.container(index))
 
     def cleanup(self) -> None:
         self._resources.close()

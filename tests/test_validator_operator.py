@@ -42,3 +42,17 @@ def test_operator_rejects_identity_or_pin_drift(field):
     operator.compare(approved, pins, identity)
     with pytest.raises(ValueError, match=field):
         operator.compare(approved | {field: "changed"}, pins, identity)
+
+
+@pytest.mark.parametrize("engine,ownership", [("docker", "uid=10001,gid=10001"), ("podman", "U")])
+def test_operator_uses_private_tmpfs_owned_by_validator(monkeypatch, engine, ownership):
+    monkeypatch.setenv("XIAN_CONTAINER_RUNTIME", engine)
+    monkeypatch.setattr(operator, "transfer", lambda home: b"bundle")
+
+    def record(*args, data):
+        assert data == b"bundle"
+        assert args[args.index("--tmpfs") + 1] == f"{operator.HOME}:rw,{ownership},mode=0700"
+        return '{"initialized": true}'
+
+    monkeypatch.setattr(operator, "container_cli", record)
+    assert operator.initialize("test-image", None)["initialized"]

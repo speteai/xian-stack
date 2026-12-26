@@ -22,7 +22,7 @@ def recovery(tmp_path, monkeypatch):
     )
     replies = {"snapshot-export": report, "snapshot-restore": report, "inspect-app": point}
 
-    def docker(operation, *args, data=None):
+    def container_cli(operation, *args, data=None):
         if operation == "cp":
             Path(args[-1]).write_bytes(b"db" if args[-1].endswith("snapshot") else b"proof")
             return
@@ -38,7 +38,7 @@ def recovery(tmp_path, monkeypatch):
         command = next(cmd for cmd in replies if cmd in args)
         return json.dumps(replies[command])
 
-    monkeypatch.setattr(snapshots, "docker", docker)
+    monkeypatch.setattr(snapshots, "container_cli", container_cli)
     return net, point, replies
 
 

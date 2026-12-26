@@ -1,4 +1,20 @@
-DOCKER_COMPOSE ?= docker compose
+XIAN_CONTAINER_RUNTIME ?= docker
+export XIAN_CONTAINER_RUNTIME
+ifeq ($(XIAN_CONTAINER_RUNTIME),docker)
+export XIAN_CONTAINER_LOG_DRIVER := local
+VALIDATOR_BUILD_DEP := validator-build
+else ifeq ($(XIAN_CONTAINER_RUNTIME),podman)
+export XIAN_CONTAINER_LOG_DRIVER := k8s-file
+ifneq ($(filter validator-operator validator-e2e,$(MAKECMDGOALS)),)
+ifneq ($(strip $(filter 1,$(VALIDATOR_STRICT)) $(VALIDATOR_MANIFEST)),)
+$(error Validator manifest or strict verification requires Docker)
+endif
+endif
+else
+$(error XIAN_CONTAINER_RUNTIME must be docker or podman)
+endif
+
+DOCKER_COMPOSE ?= $(XIAN_CONTAINER_RUNTIME) compose
 STACK_DIR := $(abspath .)
 
 XIAN_CLI_DIR ?= ../xian-cli
@@ -61,6 +77,7 @@ LOCALNET_E2E_SOAK_PROGRESS_INTERVAL_SECONDS ?= 20
 LOCALNET_E2E_INTENTKIT_X402 ?= 0
 LOCALNET_E2E_SUITE ?= core
 
+MONITORING_COMPOSE = $(DOCKER_COMPOSE) --profile monitoring -f docker-compose-monitoring.yml
 CONTRACTING_COMPOSE = $(DOCKER_COMPOSE) -f docker-compose-contracting.yml
 
 .PHONY: help print-env validate smoke release-safety localnet-e2e prepare-dirs \
@@ -69,6 +86,7 @@ CONTRACTING_COMPOSE = $(DOCKER_COMPOSE) -f docker-compose-contracting.yml
 help:
 	@printf '%s\n' \
 		'Native Malachite development and validation:' \
+		'  XIAN_CONTAINER_RUNTIME=docker (default) or podman for local containers' \
 		'  localnet-build       Build the native release executable and sync the application' \
 		'  localnet-init        Initialize a private, source-backed validator group' \
 		'  localnet-up          Start the validator group and wait for readiness' \
@@ -81,13 +99,15 @@ help:
 		'  abci-build          Build the local, unsigned Malachite node image' \
 		'  validator-build     Package Rust consensus and application without Python' \
 		'  validator-operator  Verify CLI, deployment and image handoff on both profiles' \
-		'  validator-e2e       Build and rehearse both packaged validator profiles' \
+		'  validator-e2e       Rehearse both validator profiles (Podman uses a preloaded image)' \
+		'  monitoring-up/down  Manage the local monitoring services' \
 		'  validate            Validate the release recipe and repository wiring' \
 		'  smoke               Exercise native transaction relay and restart' \
 		'  release-safety      Run the release qualification suite' \
 		'  print-env           Show workspace and development paths'
 
 print-env:
+	@printf 'XIAN_CONTAINER_RUNTIME=%s\n' "$(XIAN_CONTAINER_RUNTIME)"
 	@printf "XIAN_CLI_DIR=%s\n" "$(XIAN_CLI_DIR)"
 	@printf "XIAN_ABCI_DIR=%s\n" "$(XIAN_ABCI_DIR)"
 	@printf "XIAN_CONFIGS_DIR=%s\n" "$(XIAN_CONFIGS_DIR)"
@@ -105,6 +125,13 @@ validate:
 
 release-safety:
 	./scripts/release-safety.sh
+
+.PHONY: monitoring-up monitoring-down
+monitoring-up:
+	$(MONITORING_COMPOSE) up -d
+
+monitoring-down:
+	$(MONITORING_COMPOSE) down
 
 # Dev-only contracting commands
 dev-contracting-shell: dev-contracting-up
@@ -180,12 +207,12 @@ validator-build:
 		--dockerfile docker/xian-validator.Dockerfile \
 		$(if $(filter 1,$(VALIDATOR_STRICT)),--strict) $(if $(VALIDATOR_MANIFEST),--manifest "$(VALIDATOR_MANIFEST)")
 
-validator-operator: validator-build localnet-build
+validator-operator: $(VALIDATOR_BUILD_DEP) localnet-build
 	uv sync --locked --project "$(XIAN_CLI_DIR)" --python "$(XIAN_STACK_PYTHON)"
 	uv run --locked python ./scripts/validator_operator.py --image "$(VALIDATOR_IMAGE)" \
 		--cli "$(XIAN_CLI_DIR)/.venv/bin/xian" --node-bin "$(MALACHITE_NODE_BIN)"
 
-validator-e2e: validator-build matrict-localnet-inputs
+validator-e2e: $(VALIDATOR_BUILD_DEP) matrict-localnet-inputs
 	uv run --locked python ./scripts/validator_rehearsal.py \
 		--image "$(VALIDATOR_IMAGE)" --xian-js-dir "$(XIAN_JS_DIR)"
 
@@ -238,7 +265,7 @@ localnet-e2e:
 
 .PHONY: graphql-rehearsal
 graphql-rehearsal:
-	docker build -f docker/postgraphile.Dockerfile -t xian-postgraphile:rehearsal .
+	$(XIAN_CONTAINER_RUNTIME) build -f docker/postgraphile.Dockerfile -t xian-postgraphile:rehearsal .
 	uv run --frozen --project "$(CURDIR)" --python "$(XIAN_STACK_PYTHON)" python3 ./scripts/rehearse-graphql.py \
 		$(if $(strip $(LOCALNET_E2E_NODE_BIN)),--malachite-node-bin "$(LOCALNET_E2E_NODE_BIN)") \
 		--image xian-postgraphile:rehearsal

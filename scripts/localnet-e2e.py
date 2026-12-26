@@ -24,6 +24,7 @@ from typing import Any
 from uuid import uuid4
 
 import aiohttp
+from container_runtime import container_runtime
 from governance_vote_helpers import (
     cast_votes_until_status,
     read_freshest_status,
@@ -1028,7 +1029,7 @@ def parse_psql_json(stdout: str, *, label: str) -> Any:
 def query_localnet_bds_db_json(sql: str, *, label: str, container: str) -> Any:
     result = run_cmd(
         [
-            "docker",
+            container_runtime(),
             "exec",
             container,
             "psql",

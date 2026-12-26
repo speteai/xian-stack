@@ -9,6 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from container_runtime import container_runtime
 from intentkit_backend import (
     default_intentkit_s3_port,
     ensure_intentkit_env,
@@ -52,6 +53,7 @@ def check_start(network: Localnet, args: argparse.Namespace) -> None:
     if _state(network).exists():
         raise ValueError("Stop the existing IntentKit localnet before starting it again")
     if args.intentkit:
+        container_runtime()
         require_intentkit_repo()
         _ports(args)
 
@@ -100,7 +102,8 @@ def start(network: Localnet, args: argparse.Namespace) -> dict:
         frontend_port=ports["frontend_port"],
         api_port=ports["api_port"],
     )
-    _state(network).write_text(json.dumps(ports), encoding="utf-8")
+    state = ports | {"runtime": container_runtime(env)}
+    _state(network).write_text(json.dumps(state), encoding="utf-8")
     try:
         if linux:
             _linux_dependencies(env)
@@ -123,29 +126,35 @@ def start(network: Localnet, args: argparse.Namespace) -> dict:
         raise
 
 
-def _active_ports(network: Localnet) -> dict[str, int] | None:
+def _active_runtime(network: Localnet) -> tuple[dict[str, int], dict[str, str]] | None:
     try:
         data = json.loads(_state(network).read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
-    return {key: int(data[key]) for key in ("frontend_port", "api_port", "s3_port")}
+    ports = {key: int(data[key]) for key in ("frontend_port", "api_port", "s3_port")}
+    env = _environment(network, ports)
+    # Older homes always started with Docker. A later shell may select another engine.
+    env["XIAN_CONTAINER_RUNTIME"] = data.get("runtime", "docker")
+    return ports, env
 
 
 def status(network: Localnet) -> dict:
-    ports = _active_ports(network)
-    if not ports:
+    active = _active_runtime(network)
+    if not active:
         return {}
+    ports, env = active
     endpoints = intentkit_endpoints(bind_host=LOOPBACK, **ports)
     try:
-        return endpoints | get_intentkit_status(env=_environment(network, ports))
+        return endpoints | get_intentkit_status(env=env)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         return endpoints | {"intentkit_running": False, "intentkit_error": str(exc)}
 
 
 def stop(network: Localnet) -> dict:
-    ports = _active_ports(network)
-    if not ports:
+    active = _active_runtime(network)
+    if not active:
         return {}
-    result = stop_intentkit_runtime(env=_environment(network, ports))
+    _, env = active
+    result = stop_intentkit_runtime(env=env)
     _state(network).unlink(missing_ok=True)
     return result

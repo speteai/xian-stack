@@ -6,6 +6,11 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
 
 ## Unreleased
 
+### Added
+
+- Select Podman for local containers with `XIAN_CONTAINER_RUNTIME=podman`.
+  Docker remains the default and builds the node images.
+
 ## 0.6.0 - 2026-12-25
 
 ### Added

@@ -63,7 +63,7 @@ fails. It does not start consensus or approve a release.
 
 The E2E command builds the image and JavaScript wallet, checks for a Python
 interpreter and shared library in the image, then starts five validators
-on a dedicated Docker bridge. Standard and MatRiCT run sequentially.
+on a dedicated bridge network. Standard and MatRiCT run sequentially.
 Each validator uses its own private volume, read-only root and separate
 peer keys. Genesis construction, signing client transactions and wallet
 recovery run outside the containers. The harness verifies paid simulation
@@ -75,6 +75,25 @@ validator with a fresh non-signing replica, restores a witnessed snapshot
 and checks a payment committed during its absence. Each profile prints
 a JSON report.
 The harness cleans up the temporary homes, volumes, containers and bridge.
+
+## Local Podman rehearsal
+
+Use an existing local image in Podman for the rehearsal. To transfer an
+unsigned development image built on this machine, run the following commands
+from `xian-stack` with both engines running.
+
+```bash
+make validator-build
+docker image save xian-validator:local | podman load
+make validator-e2e XIAN_CONTAINER_RUNTIME=podman
+make validator-operator XIAN_CONTAINER_RUNTIME=podman
+```
+
+If the image is already in Podman, skip the first two commands. Set
+`VALIDATOR_IMAGE` to select a different local image. The harness resolves its
+image ID before starting containers. Rebuild and reload after source changes.
+Use the default Docker path for `VALIDATOR_STRICT=1` or `VALIDATOR_MANIFEST`
+so the build and manifest checks run.
 
 ## Transfer the image
 

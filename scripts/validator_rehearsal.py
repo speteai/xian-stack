@@ -24,7 +24,7 @@ from localnet_matrict import (
     verify_genesis_pool_commitment,
 )
 from malachite_localnet import FOUNDER_ACCOUNT, FOUNDER_KEY, GENESIS, GenesisProfile
-from validator_network import ValidatorNetwork, docker
+from validator_network import ValidatorNetwork, container_cli
 from validator_snapshot import inspect_app, restore_peer
 from xian_py.account_master import account_backup_from_master, create_account_master
 from xian_py.hybrid import HybridWallet
@@ -52,7 +52,7 @@ async def wait_for_height(rpc, index, target):
                 if await rpc.height(index) >= target:
                     return
             except (aiohttp.ClientConnectionError, ConnectionError):
-                # Docker can publish the host port before the listener starts.
+                # The engine can publish the host port before the listener starts.
                 pass
             await asyncio.sleep(0.25)
 
@@ -196,7 +196,7 @@ async def rehearse(net, js):
 
 
 def verify_image(image_id):
-    found = docker(
+    found = container_cli(
         "run",
         "--rm",
         "--network",
@@ -222,7 +222,7 @@ def verify_image(image_id):
 
 
 def run(image, js):
-    image_id = docker("image", "inspect", "--format", "{{.Id}}", image)
+    image_id = container_cli("image", "inspect", "--format", "{{.Id}}", image)
     verify_image(image_id)
     for profile in (GenesisProfile.STANDARD, GenesisProfile.MATRICT):
         with tempfile.TemporaryDirectory() as work:

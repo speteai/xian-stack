@@ -65,7 +65,7 @@ export_stack_env() {
   export XIAN_INTENTKIT_PRICE_SOLANA_MINT="${XIAN_INTENTKIT_PRICE_SOLANA_MINT:-}"
   export XIAN_INTENTKIT_PRICE_MARKET_URL="${XIAN_INTENTKIT_PRICE_MARKET_URL:-}"
   export XIAN_CONTRACTS_DIR="${XIAN_CONTRACTS_DIR:-${stack_root}/contracts}"
-  export XIAN_PROMETHEUS_IMAGE="${XIAN_PROMETHEUS_IMAGE:-prom/prometheus:v3.12.0}"
+  export XIAN_PROMETHEUS_IMAGE="${XIAN_PROMETHEUS_IMAGE:-docker.io/prom/prometheus:v3.12.0}"
   local errors=()
   local log_limit
   for log_limit in XIAN_DOCKER_LOG_MAX_FILE_MB XIAN_DOCKER_LOG_MAX_FILES; do
@@ -102,13 +102,16 @@ require_stack_paths() {
   done
 }
 
-require_docker() {
-  if ! command -v docker >/dev/null 2>&1; then
-    printf 'docker is required but not installed\n' >&2
+require_container_runtime() {
+  XIAN_CONTAINER_RUNTIME="$(python3 "${stack_root}/scripts/container_runtime.py")" || return 1
+  export XIAN_CONTAINER_RUNTIME
+  if ! command -v "${XIAN_CONTAINER_RUNTIME}" >/dev/null 2>&1; then
+    printf '%s is required but not installed\n' "${XIAN_CONTAINER_RUNTIME}" >&2
     return 1
   fi
-
-  docker compose version >/dev/null
+  if [[ "${XIAN_CONTAINER_RUNTIME}" == podman ]]; then
+    export XIAN_CONTAINER_LOG_DRIVER=k8s-file
+  fi
 }
 
 require_uv() {

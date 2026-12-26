@@ -48,10 +48,10 @@ def test_a_restart_is_over_only_when_the_network_makes_a_new_block():
 def test_rehearsal_rejects_an_image_with_embedded_python(monkeypatch):
     import validator_rehearsal as gate
 
-    monkeypatch.setattr(gate, "docker", lambda *args: "/usr/lib/libpython3.14.so")
+    monkeypatch.setattr(gate, "container_cli", lambda *args: "/usr/lib/libpython3.14.so")
     with pytest.raises(E2EError, match="Python"):
         gate.verify_image("fixture")
-    monkeypatch.setattr(gate, "docker", lambda *args: "")
+    monkeypatch.setattr(gate, "container_cli", lambda *args: "")
     gate.verify_image("fixture")
 
 

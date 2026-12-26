@@ -8,6 +8,7 @@ import os
 import re
 import secrets
 import subprocess
+import sys
 import time
 from http.client import HTTPException
 from pathlib import Path
@@ -16,13 +17,18 @@ from urllib.request import Request, urlopen
 
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from container_runtime import container_runtime
+
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE = os.environ.get("XIAN_POSTGRAPHILE_TEST_IMAGE")
 pytestmark = pytest.mark.skipif(not IMAGE, reason="build and set XIAN_POSTGRAPHILE_TEST_IMAGE")
 
 
 def command(*args, **kwargs):
-    return subprocess.run(args, check=True, capture_output=True, text=True, **kwargs).stdout.strip()
+    return subprocess.run(
+        [container_runtime(), *args], check=True, capture_output=True, text=True, **kwargs
+    ).stdout.strip()
 
 
 def wait_until(read):
@@ -37,7 +43,7 @@ def wait_until(read):
 
 
 def port(container, target):
-    return command("docker", "port", container, target).rsplit(":", 1)[1]
+    return command("port", container, target).rsplit(":", 1)[1]
 
 
 def graphql(url, query, variables=None):
@@ -84,10 +90,9 @@ def native_graphql(tmp_path_factory):
         "POSTGRES_USER=xian\nPOSTGRES_DB=xian\nPOSTGRES_PASSWORD_FILE=/test-password\n"
     )
     env_file.chmod(0o600)
-    command("docker", "network", "create", prefix)
+    command("network", "create", prefix)
     try:
         command(
-            "docker",
             "run",
             "-d",
             "--name",
@@ -102,17 +107,14 @@ def native_graphql(tmp_path_factory):
             f"{password_file}:/test-password:ro",
             "-p",
             "127.0.0.1::5432",
-            "postgres:18.7",
+            "docker.io/library/postgres:18.7",
         )
         wait_until(
-            lambda: command(
-                "docker", "exec", database, "psql", "-U", "xian", "-d", "xian", "-c", "SELECT 1"
-            )
+            lambda: command("exec", database, "psql", "-U", "xian", "-d", "xian", "-c", "SELECT 1")
         )
         db_port = port(database, "5432/tcp")
         asyncio.run(seed_database(db_port, password_file, directory / "spool"))
         command(
-            "docker",
             "exec",
             "-i",
             "-e",
@@ -139,7 +141,6 @@ def native_graphql(tmp_path_factory):
             "POSTGRAPHILE_REQUIRE_READY=0\n"  # Isolated fixture with no node.
         )
         command(
-            "docker",
             "run",
             "-d",
             "--name",
@@ -164,8 +165,8 @@ def native_graphql(tmp_path_factory):
         }
     finally:
         for container in (server, database):
-            subprocess.run(["docker", "rm", "-f", "-v", container], capture_output=True)
-        subprocess.run(["docker", "network", "rm", prefix], capture_output=True)
+            subprocess.run([container_runtime(), "rm", "-f", "-v", container], capture_output=True)
+        subprocess.run([container_runtime(), "network", "rm", prefix], capture_output=True)
 
 
 def test_native_ids_json_and_cursor_pagination(native_graphql):
@@ -258,7 +259,6 @@ def test_readonly_schema_and_request_limit(native_graphql):
         graphql(url, "#" + "x" * 1048576 + "\n{ __typename }")
     assert error.value.code == 413
     permissions = command(
-        "docker",
         "exec",
         native_graphql["database"],
         "psql",
@@ -378,7 +378,6 @@ def test_public_queries_enforce_operation_limits(native_graphql, query, variable
 def test_public_answer_size_is_limited(native_graphql):
     """Few fields can repeat a large text column often enough to exhaust the server."""
     command(
-        "docker",
         "exec",
         native_graphql["database"],
         "psql",
@@ -424,9 +423,7 @@ def test_public_schema_introspection_stays_available(native_graphql):
         "process.stdout.write(getIntrospectionQuery({ specifiedByUrl: true, oneOf: true,"
         " directiveIsRepeatable: true, schemaDescription: true, inputValueDeprecation: true }));"
     )
-    query = command(
-        "docker", "exec", native_graphql["server"], "node", "--input-type=module", "-e", script
-    )
+    query = command("exec", native_graphql["server"], "node", "--input-type=module", "-e", script)
     assert graphql(native_graphql["url"], query)["__schema"]["queryType"]["name"] == "Query"
 
 
@@ -513,7 +510,6 @@ def test_workspace_query_documents_validate(native_graphql):
     """
     result = json.loads(
         command(
-            "docker",
             "exec",
             "-i",
             native_graphql["server"],
@@ -532,7 +528,7 @@ def test_workspace_query_documents_validate(native_graphql):
 def test_public_image_requires_the_rpc_of_its_node(rpc):
     connection = "POSTGRAPHILE_CONNECTION=postgres://xian_graphql@127.0.0.1:1/xian"
     result = subprocess.run(
-        ["docker", "run", "--rm", "-e", connection, *rpc, IMAGE],
+        [container_runtime(), "run", "--rm", "-e", connection, *rpc, IMAGE],
         capture_output=True,
         text=True,
         timeout=30,
@@ -546,7 +542,6 @@ def test_public_image_fails_closed_before_node_startup(native_graphql):
     """Existing tables must never cause the public launcher to use the private CLI."""
     network = native_graphql["network"]
     container = command(
-        "docker",
         "run",
         "-d",
         "--network",
@@ -575,4 +570,4 @@ def test_public_image_fails_closed_before_node_startup(native_graphql):
         unavailable("/graphql")
         unavailable("/graphiql")
     finally:
-        command("docker", "rm", "-f", container)
+        command("rm", "-f", container)

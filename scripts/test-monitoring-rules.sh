@@ -7,13 +7,13 @@ set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/stack-env.sh"
 
 export_stack_env
-require_docker
+require_container_runtime
 
 config_dir="${stack_root}/monitoring/prometheus"
 cd "${config_dir}"
 
 promtool() {
-  docker run --rm --network none --entrypoint promtool \
+  "${XIAN_CONTAINER_RUNTIME}" run --rm --network none --entrypoint promtool \
     -v "${config_dir}:/xian-prometheus:ro" \
     -v "${config_dir}/rules:/etc/prometheus/rules:ro" \
     -w /xian-prometheus \
@@ -25,9 +25,9 @@ promtool check rules rules/*.yml
 promtool test rules tests/*.test.yml
 
 # The example routing must stay loadable by the Alertmanager it documents.
-docker run --rm --network none --entrypoint amtool \
+"${XIAN_CONTAINER_RUNTIME}" run --rm --network none --entrypoint amtool \
   -v "${stack_root}/monitoring/alertmanager:/xian-alertmanager:ro" \
-  "${XIAN_ALERTMANAGER_CHECK_IMAGE:-prom/alertmanager:v0.34.2}" \
+  "${XIAN_ALERTMANAGER_CHECK_IMAGE:-docker.io/prom/alertmanager:v0.34.2}" \
   check-config /xian-alertmanager/alertmanager.example.yml
 
 printf 'xian-stack monitoring rules passed\n'

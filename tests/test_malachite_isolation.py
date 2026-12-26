@@ -6,12 +6,17 @@ import os
 import secrets
 import shutil
 import subprocess
+import sys
 import tarfile
 import time
 from contextlib import ExitStack
+from pathlib import Path
 
 import pytest
 from test_malachite_localnet import payload
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from container_runtime import container_runtime
 
 HOME = "/var/lib/xian/malachite"
 RPC = """import json,sys,urllib.request
@@ -21,7 +26,9 @@ with urllib.request.urlopen("http://127.0.0.1:26657/"+sys.argv[1],timeout=3) as 
 
 
 def docker(*args, check=True):
-    result = subprocess.run(["docker", *args], capture_output=True, text=True, timeout=90)
+    result = subprocess.run(
+        [container_runtime(), *args], capture_output=True, text=True, timeout=90
+    )
     if check and result.returncode:
         pytest.fail(result.stderr[-1200:])
     return (result.stdout + result.stderr if args[0] == "logs" else result.stdout).strip()
@@ -93,7 +100,10 @@ def install_home(host, name):
     with tarfile.open(fileobj=content, mode="w") as archive:
         archive.add(host, arcname="." if host.is_dir() else host.name, filter=owned_by_root)
     subprocess.run(
-        ["docker", "cp", "-", name + ":" + HOME], input=content.getvalue(), check=True, timeout=30
+        [container_runtime(), "cp", "-", name + ":" + HOME],
+        input=content.getvalue(),
+        check=True,
+        timeout=30,
     )
 
 

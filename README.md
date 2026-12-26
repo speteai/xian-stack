@@ -34,9 +34,9 @@ releases package them in one image.
 ## Quick Start
 
 You need Python 3.14, [uv](https://docs.astral.sh/uv/), the Rust toolchain that
-the node crate declares, and Docker for image builds and indexed end-to-end
-checks. Keep `xian-abci`, `xian-configs`, `xian-contracting`, `xian-py` and
-`xian-js` beside this repo.
+the node crate declares, and Docker Buildx for node image builds. For indexed end-to-end
+checks, use Docker or Podman. Keep `xian-abci`, `xian-configs`,
+`xian-contracting`, `xian-py` and `xian-js` beside this repo.
 
 ```bash
 make localnet-build
@@ -62,7 +62,7 @@ records which process it was; `make localnet-logs` includes this report.
 | `XIAN_MALACHITE_LOCALNET_HOME`, `LOCALNET_PORT_OFFSET` | run a separate chain without touching an existing home |
 | `LOCALNET_GENESIS_PROFILE=strict` | hybrid accounts |
 | `LOCALNET_GENESIS_PROFILE=matrict` | hybrid accounts and the private payment pool |
-| `INTENTKIT=1` on `make localnet-up` or `make node-start` | also start IntentKit v4 in Docker; see the [IntentKit guide](https://docs.xian.technology/tools/xian-intentkit) |
+| `INTENTKIT=1` on `make localnet-up` or `make node-start` | also start IntentKit v4 with Compose; see the [IntentKit guide](https://docs.xian.technology/tools/xian-intentkit) |
 
 Fresh strict and matrict localnets generate a private `peer-tls.key` per node
 and a public `peer-roster.json` under the network home. A strict localnet
@@ -79,14 +79,37 @@ for example `xian-bds-snapshot --home /path/to/node/app export`. Consensus
 history and signing state use the certified recovery commands in the
 [runtime guide](https://github.com/xian-technology/xian-deploy/blob/main/roles/xian_malachite/README.md).
 
+## Local container runtime
+
+Docker is the default. Select Podman per command or export
+`XIAN_CONTAINER_RUNTIME=podman` in your shell. Native validators run on the
+host with either setting. On macOS, start a Podman machine first.
+
+```bash
+make validate XIAN_CONTAINER_RUNTIME=podman
+make localnet-e2e XIAN_CONTAINER_RUNTIME=podman
+make graphql-rehearsal XIAN_CONTAINER_RUNTIME=podman
+```
+
+Validation, monitoring, the contracting shell and optional IntentKit use
+Compose. For Podman, use a Compose provider that supports `!override`,
+`--wait` and JSON status. The tested provider is Docker Compose through
+`podman compose`. Run `make monitoring-up` and `make monitoring-down`
+with the same runtime. Podman uses the size-limited `k8s-file` log driver.
+
+Node builds and releases still use Docker Buildx. For a Podman rehearsal,
+[load the validator image first](docs/VALIDATOR_IMAGE.md#local-podman-rehearsal).
+Each engine has its own images and volumes. The runtime setting is local to
+this stack and does not change `xian-deploy`.
+
 ## Node Images
 
-| Target | Builds |
+| Target | Result |
 | --- | --- |
 | `make abci-build` | an unsigned development image, `xian-node-malachite:local` |
 | `make validator-build` | the unsigned, Python-free `xian-validator:local` from the current checkouts |
-| `make validator-operator` | the validator image, and tests it with the CLI and the deployment checks |
-| `make validator-e2e` | the validator image, and runs two fresh five-validator networks: standard, then MatRiCT |
+| `make validator-operator` | checks the validator image with the CLI and deployment tooling |
+| `make validator-e2e` | runs two fresh five-validator networks, standard and MatRiCT |
 
 The integrated image is the signed default. The Python-free image runs the Rust
 application and consensus node together and is for qualification in separate,

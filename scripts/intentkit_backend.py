@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
+from container_runtime import container_runtime
 from stack_backend.files import resolve_repo_dir, write_whole
 from stack_backend.net import display_host, http_url, is_loopback_host, url_host
 
@@ -298,7 +299,7 @@ def _compose_cmd(*args: str, env: dict[str, str] | None = None) -> list[str]:
     repo_dir = require_intentkit_repo(env=source_env)
     linux = source_env.get("XIAN_INTENTKIT_RUNTIME") == "linux"
     return [
-        "docker",
+        container_runtime(source_env),
         "compose",
         "--project-name",
         source_env.get("XIAN_INTENTKIT_PROJECT_NAME", DEFAULT_INTENTKIT_PROJECT),
@@ -335,8 +336,10 @@ def run_intentkit_compose(
     source_env.setdefault("XIAN_PY_DIR", str(xian_py_dir))
     source_env.setdefault("XIAN_CONTRACTING_DIR", str(xian_contracting_dir))
     source_env["XIAN_INTENTKIT_ENV_FILE"] = str(resolve_intentkit_env_file(env=source_env))
+    command = _compose_cmd(*args, env=source_env)
+    source_env["XIAN_CONTAINER_LOG_DRIVER"] = "k8s-file" if command[0] == "podman" else "local"
     return subprocess.run(
-        _compose_cmd(*args, env=source_env),
+        command,
         cwd=STACK_DIR,
         check=check,
         capture_output=capture_output,

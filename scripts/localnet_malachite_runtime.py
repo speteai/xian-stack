@@ -11,6 +11,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from container_runtime import container_runtime
 from localnet_chain_checks import command, require
 from localnet_e2e_support import E2EError
 from malachite_localnet import LOOPBACK, Localnet, Node
@@ -176,7 +177,9 @@ class NativeRuntime(Supervisor):
 
 class NativePostgres:
     def __init__(self, password_file: Path, image: str) -> None:
-        self.password_file = password_file
+        self.engine = container_runtime()
+        # Podman Machine shares macOS /private/tmp, while /tmp belongs to the guest.
+        self.password_file = password_file.resolve()
         self.image = image
         self.container: str | None = None
         self.port: int | None = None
@@ -188,7 +191,7 @@ class NativePostgres:
         cid_file = self.password_file.with_name("postgres.cid")
         try:
             await command(
-                "docker",
+                self.engine,
                 "run",
                 "--detach",
                 "--publish",
@@ -215,7 +218,7 @@ class NativePostgres:
         while time.monotonic() < deadline:
             try:
                 await command(
-                    "docker",
+                    self.engine,
                     "exec",
                     self.container,
                     "pg_isready",
@@ -231,15 +234,15 @@ class NativePostgres:
         raise E2EError("native E2E PostgreSQL did not become ready")
 
     async def stop(self) -> None:
-        await command("docker", "stop", self.container)
+        await command(self.engine, "stop", self.container)
 
     async def restart(self) -> None:
-        await command("docker", "start", self.container)
+        await command(self.engine, "start", self.container)
         await self.wait()
 
     async def close(self) -> None:
         if self.container is not None:
-            await command("docker", "rm", "-f", "-v", self.container)
+            await command(self.engine, "rm", "-f", "-v", self.container)
 
 
 def configure_apps(
