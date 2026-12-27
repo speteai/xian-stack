@@ -36,6 +36,8 @@ from xian_py.hybrid import HybridWallet
 BONUS = 500_000
 YEAR = timedelta(days=365)
 FEE_MONEY = 1_000  # for each account that sends transactions
+CATCH_UP_SECONDS = 30
+POLL_SECONDS = 0.1
 REFUSED_CALL_CHI = 4_000  # a call that must fail cannot be simulated first
 MEMBERS = ("first", "second", "lost", "spare")
 
@@ -132,6 +134,15 @@ def prepare(home: Path, configs: Path, ports: range, minutes: float) -> Localnet
     return network
 
 
+async def reach(client: XianAsync, node, height: int) -> int:
+    """Wait until a node has this block. Returns this height, or for 0 the one of the node."""
+    deadline = time.monotonic() + CATCH_UP_SECONDS
+    while (current := (await client.get_node_status()).latest_block_height) < height:
+        require(time.monotonic() < deadline, f"{node.rpc_url} stays behind block {height}")
+        await asyncio.sleep(POLL_SECONDS)
+    return height or current
+
+
 class Rehearsal:
     def __init__(self, network: Localnet):
         self.network = network
@@ -171,10 +182,11 @@ class Rehearsal:
         return receipt
 
     async def state(self, contract, variable, *keys):
-        """A value that is the same on every node."""
-        values = []
+        """A value that is the same on every node, once all have the newest block of the first."""
+        values, newest = [], 0
         for node in self.network.nodes:
             async with XianAsync(node.rpc_url) as client:
+                newest = await reach(client, node, newest)
                 values.append(await client.get_state(contract, variable, *keys))
         require(all(value == values[0] for value in values), f"{contract}.{variable}: {values}")
         return values[0]

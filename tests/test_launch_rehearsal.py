@@ -1,10 +1,12 @@
 """The rehearsal network of the mainnet launch, without starting it."""
 
+import asyncio
 import json
 import shutil
 import sys
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -79,3 +81,48 @@ def test_relative_paths_name_the_same_files_in_the_folder_of_a_node(tmp_path, mo
     assert given["configs"] == tmp_path / "configs"
     assert given["app_bin"] == tmp_path / "bin/app"
     assert given["node_bin"] == tmp_path / "bin/node"
+
+
+class FakeNode:
+    """A node one block behind the first one. It catches up at the second question."""
+
+    def __init__(self, heights, values):
+        self.heights, self.values = heights, values
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_):
+        return None
+
+    async def get_node_status(self):
+        if len(self.heights) > 1:
+            self.heights.pop(0)
+        return SimpleNamespace(latest_block_height=self.heights[0])
+
+    async def get_state(self, *_):
+        return self.values[self.heights[0]]
+
+
+def read(monkeypatch, behind):
+    nodes = {"first": FakeNode([301], {301: 3}), "second": behind}
+    monkeypatch.setattr(launch_rehearsal, "XianAsync", nodes.__getitem__)
+    monkeypatch.setattr(launch_rehearsal, "POLL_SECONDS", 0, raising=False)
+    rehearsal = object.__new__(launch_rehearsal.Rehearsal)
+    rehearsal.network = SimpleNamespace(nodes=[SimpleNamespace(rpc_url=name) for name in nodes])
+    return asyncio.run(rehearsal.state("validators", "total_votes"))
+
+
+def test_a_node_that_is_one_block_behind_is_waited_for(monkeypatch):
+    assert read(monkeypatch, FakeNode([300, 300, 301], {300: 2, 301: 3})) == 3
+
+
+def test_another_value_at_the_same_height_is_an_error(monkeypatch):
+    with pytest.raises(RuntimeError, match=r"total_votes: \[3, 2\]"):
+        read(monkeypatch, FakeNode([301], {301: 2}))
+
+
+def test_a_node_that_stays_behind_is_an_error(monkeypatch):
+    monkeypatch.setattr(launch_rehearsal, "CATCH_UP_SECONDS", 0.05, raising=False)
+    with pytest.raises(RuntimeError, match="second stays behind block 301"):
+        read(monkeypatch, FakeNode([300], {300: 3}))
