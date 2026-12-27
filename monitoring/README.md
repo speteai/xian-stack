@@ -80,6 +80,23 @@ the docs site's node upgrade guide.
 example Alertmanager file with `amtool`. Add a test case there with every rule
 change.
 
+## Waiting treasury payouts
+
+An approved payout from the treasury waits seven days, and until it has run the
+validators of its vote can cancel it. No metric shows this, so
+`alertmanager/payout_alert.py` asks a node. It needs Python 3.11 and nothing else. Run it
+every ten minutes on a machine that reaches the RPC port of your node:
+
+```cron
+*/10 * * * * python3 /opt/xian/monitoring/alertmanager/payout_alert.py --rpc-url http://127.0.0.1:26657 --alertmanager-url http://127.0.0.1:9093
+```
+
+Every waiting payout becomes the alert `XianTreasuryPayoutWaiting` (warning) with amount,
+token, recipient, date and the call that stops it. The alert ends within an hour after the
+payout ran or was cancelled. Without `--alertmanager-url` the script prints the payouts,
+and cron mails them. When the node or the Alertmanager does not answer, it exits with an
+error and cron mails that too, so let somebody read this mailbox.
+
 ## Investigate a validator alert
 
 Open **Xian Shared Network** and compare the affected instance with its

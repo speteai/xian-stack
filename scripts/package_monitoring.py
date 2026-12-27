@@ -11,6 +11,7 @@ from pathlib import Path
 MONITORING_ROOT = Path(__file__).resolve().parents[1] / "monitoring"
 ASSETS = (
     "alertmanager/alertmanager.example.yml",
+    "alertmanager/payout_alert.py",
     "grafana/dashboards/xian-bds-recovery.json",
     "grafana/dashboards/xian-overview.json",
     "grafana/dashboards/xian-shared-network.json",

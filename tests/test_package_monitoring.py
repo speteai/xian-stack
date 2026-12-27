@@ -23,6 +23,7 @@ def test_monitoring_release_bundle_is_reproducible_and_contains_canonical_assets
 
     expected = {
         "alertmanager/alertmanager.example.yml",
+        "alertmanager/payout_alert.py",
         "grafana/dashboards/xian-bds-recovery.json",
         "grafana/dashboards/xian-overview.json",
         "grafana/dashboards/xian-shared-network.json",

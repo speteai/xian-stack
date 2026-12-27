@@ -8,6 +8,8 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
 
 ### Added
 
+- `monitoring/alertmanager/payout_alert.py` raises an alert for every payout from the
+  treasury that waits, so that validators can still cancel a wrong one.
 - The core and full localnet E2E suites check that an approved payout waits seven days
   and that its voters can cancel it.
 
