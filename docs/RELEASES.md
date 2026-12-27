@@ -119,6 +119,12 @@ gh workflow run release.yml --repo xian-technology/xian-contracting \
   --ref main -f rehearse_tag=vm-wasm-vX.Y.Z
 ```
 
+Before you start the stack rehearsal, freeze the repos whose commits
+`xian-stack` pins, until the stack is tagged: `xian-contracting`, `xian-py`,
+`xian-js`, `xian-abci`, `xian-cli`, `xian-dex-automation` and `xian-configs`. Push
+nothing there. Every commit, even one line in a README, needs a new `prepare` and
+with it a new stack rehearsal of several hours.
+
 A rehearsal can't cover the uploads to PyPI, npm and GHCR, the signatures and
 the GitHub release.
 
@@ -209,6 +215,11 @@ README for generated files, such as the homepage VM in `xian-technology-web`.
 
 `xian-bridge`, `xian-deploy` and `xian-tg-bot` publish a GitHub release without
 files.
+
+After a release of `xian-js`, `xian-wallet-browser` or `xian-wallet-mobile`, move
+the three commits in `xian-meta/.github/workflows/cross-repo-smoke.yml` to the
+released ones. The nightly wallet check tests them, and it fails while one is
+older than the last release.
 
 ## Python Package Releases
 
