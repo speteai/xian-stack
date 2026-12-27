@@ -12,9 +12,17 @@ runs a transfer-only chain with short evidence windows to test live pruning,
 archival reads and restart, on the port range of the private payment network
 after that network stops.
 
-Full runs each of the 12 core phases once in the same relative order, with
+Full runs each of the 13 core phases once in the same relative order, with
 additional checks between them. Register new core phases in
 `scripts/localnet_e2e_phases.py` and select them from the full registry.
+
+### Treasury payout
+
+The `12-treasury-payout` phase approves two payouts from the treasury. It checks that the
+money stays for seven days, that nobody can start a payout earlier, that one validator
+can't cancel it and two of five can. The second payout keeps waiting, so the restart,
+catch-up and replay phases carry it along. The suite does not move the clock, so it never
+sees the payment itself.
 
 ### Replay with the native application
 

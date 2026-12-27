@@ -230,6 +230,11 @@
       "probe_totals",
       "expected_probe_totals"
     ],
+    "12-treasury-payout": [
+      "cancelled",
+      "events",
+      "waiting"
+    ],
     "12-validator-governance": [
       "add_receipt",
       "add_vote",

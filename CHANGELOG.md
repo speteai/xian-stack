@@ -6,6 +6,11 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
 
 ## Unreleased
 
+### Added
+
+- The core and full localnet E2E suites check that an approved payout waits seven days
+  and that its voters can cancel it.
+
 ## 0.6.0 - 2026-12-25
 
 ### Added

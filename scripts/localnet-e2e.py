@@ -5284,6 +5284,11 @@ class ApplicationChecks:
             "expected_probe_totals": normalize_value(expected_reward_totals),
         }
 
+    async def treasury_payout_phase(self, session: aiohttp.ClientSession) -> dict[str, Any]:
+        from localnet_payout_checks import payout_phase
+
+        return await payout_phase(self, session)
+
     async def validator_governance_phase(self, session: aiohttp.ClientSession) -> dict[str, Any]:
         (
             node0_wallet,
