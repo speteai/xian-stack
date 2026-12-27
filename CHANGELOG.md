@@ -6,23 +6,14 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-25
+
 ### Added
 
 - Select Podman for local containers with `XIAN_CONTAINER_RUNTIME=podman`.
   Docker remains the default and builds the node images.
 - The monitoring rule `XianStoreIntegrityFailure` reports a stored block that
   fails its integrity check.
-
-### Fixed
-
-- The block progress alerts also watch the height Malachite reports. On a host
-  with the native validator image, which has no application exporter, a stopped
-  chain raised no alert at all.
-
-## 0.6.0 - 2026-12-25
-
-### Added
-
 - The full localnet E2E suite replays the whole chain of the Python validators
   with the native application and stops at the first block on which the two
   disagree. `LOCALNET_E2E_NATIVE_APP_BIN` names an existing `xian-replay`;
@@ -40,6 +31,9 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
 
 ### Fixed
 
+- The block progress alerts also watch the height Malachite reports. On a host
+  with the native validator image, which has no application exporter, a stopped
+  chain raised no alert at all.
 - The GraphQL proxy accepts the index schema the node writes. It answered
   every request with 503.
 - The node gets 120 seconds to load its state at the start, so a large state
