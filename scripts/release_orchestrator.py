@@ -526,10 +526,6 @@ def format_semver(version: SemVer) -> str:
     return f"{base}-{suffix}"
 
 
-def bump_stable_version(version: str, level: str | None) -> str:
-    return format_semver(bump_semver_core(parse_semver(version), level))
-
-
 def strip_prerelease(version: SemVer) -> SemVer:
     return SemVer(
         major=version.major,
