@@ -1,5 +1,6 @@
 rule_files:
   - ../rules/shared-network.yml
+  - ../rules/block-cadence.yml
 
 evaluation_interval: 1m
 
@@ -247,3 +248,49 @@ tests:
     alert_rule_test:
       - eval_time: 4m
         alertname: XianValidatorNotSigning
+
+  # The native image has no application exporter. Malachite's height is all there is.
+  - name: a chain that stops is noticed on a host without an application exporter
+    interval: 1m
+    input_series:
+      - series: 'xian_validator_head_height{job="xian_malachite",instance="a"}'
+        values: '100+10x5 150x45'
+      - series: 'xian_validator_head_height{job="xian_malachite",instance="healthy"}'
+        values: '100+10x50'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: XianBlockProductionStalled
+      - eval_time: 13m
+        alertname: XianBlockProductionStalled
+        exp_alerts:
+          - exp_labels: {job: xian_malachite, instance: a, severity: critical, profile: shared_network}
+            exp_annotations:
+              summary: No block was committed for five minutes
+              description: The node's committed height has not advanced for five minutes. Shared networks produce an empty block every idle interval, so either the chain has stopped or this node no longer follows it.
+      - eval_time: 36m
+        alertname: XianSharedNetworkBlockProgressStalled
+        exp_alerts:
+          - exp_labels: {job: xian_malachite, instance: a, severity: critical, profile: shared_network}
+            exp_annotations:
+              summary: Block progress appears stalled
+              description: Block height has not advanced over the last fifteen minutes on a shared-network posture.
+
+  - name: a damaged stored block is reported until the node restarts
+    interval: 1m
+    input_series:
+      - series: 'xian_store_integrity_failures_total{job="xian_malachite",instance="a",reader="rpc"}'
+        values: '0x2 1x30 0x5'
+      - series: 'xian_store_integrity_failures_total{job="xian_malachite",instance="a",reader="sync"}'
+        values: '0x2 2x30 0x5'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: XianStoreIntegrityFailure
+      - eval_time: 30m
+        alertname: XianStoreIntegrityFailure
+        exp_alerts:
+          - exp_labels: {job: xian_malachite, instance: a, severity: critical, profile: shared_network}
+            exp_annotations:
+              summary: The node refused a damaged stored block
+              description: 3 reads found a stored block that fails its integrity check. The disk may be failing. Stop the node and restore its stores from a trusted certified snapshot or checkpoint.
+      - eval_time: 35m
+        alertname: XianStoreIntegrityFailure

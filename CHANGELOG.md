@@ -10,6 +10,14 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
 
 - Select Podman for local containers with `XIAN_CONTAINER_RUNTIME=podman`.
   Docker remains the default and builds the node images.
+- The monitoring rule `XianStoreIntegrityFailure` reports a stored block that
+  fails its integrity check.
+
+### Fixed
+
+- The block progress alerts also watch the height Malachite reports. On a host
+  with the native validator image, which has no application exporter, a stopped
+  chain raised no alert at all.
 
 ## 0.6.0 - 2026-12-25
 

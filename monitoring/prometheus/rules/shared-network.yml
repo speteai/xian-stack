@@ -37,7 +37,8 @@ groups:
           summary: Malachite metrics target is down
           description: The Malachite metrics endpoint has been unreachable for more than two minutes.
       - alert: XianSharedNetworkBlockProgressStalled
-        expr: increase(xian_current_block_height[15m]) < 1
+        # Only Malachite reports a height on hosts with the native image.
+        expr: delta(xian_current_block_height[15m]) < 1 or delta(xian_validator_head_height[15m]) < 1
         for: 15m
         labels:
           severity: critical
@@ -45,6 +46,14 @@ groups:
         annotations:
           summary: Block progress appears stalled
           description: Block height has not advanced over the last fifteen minutes on a shared-network posture.
+      - alert: XianStoreIntegrityFailure
+        expr: sum without (reader) (xian_store_integrity_failures_total) > 0
+        labels:
+          severity: critical
+          profile: shared_network
+        annotations:
+          summary: The node refused a damaged stored block
+          description: '{{ $value }} reads found a stored block that fails its integrity check. The disk may be failing. Stop the node and restore its stores from a trusted certified snapshot or checkpoint.'
       - alert: XianNoPeers
         expr: malachitebft_core_consensus_connected_peers == 0
         for: 2m

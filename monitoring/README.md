@@ -7,7 +7,8 @@ run `python3 scripts/package_monitoring.py /absolute/output-directory`.
 Use `prometheus/integrated.yml` as a starting point. Configure private scrape
 targets for the application (9108), Malachite (26660) and node exporter (9100).
 The application reports committed height and BDS health. The consensus
-endpoint reports connected peers and local signing activity. Keep its scrape
+endpoint reports connected peers and local signing activity. The native
+validator image has only the consensus endpoint. Keep its scrape
 job name `xian_malachite` and preserve the target labels on all nine signing
 series. Enable the cadence rule only on networks
 that produce blocks while idle. The peer thresholds assume a multi-node network.
@@ -46,7 +47,8 @@ host directly when it runs outside that VM.
 | Alert | Fires when | Severity |
 | --- | --- | --- |
 | `XianNodeInfoMissing` | A reachable `xian_abci` target omits node information or committed height for two minutes | critical |
-| `XianBlockProductionStalled` | Committed height stops advancing for five minutes | critical |
+| `XianBlockProductionStalled` / `XianSharedNetworkBlockProgressStalled` | Committed height stops advancing for 5 / 15 minutes. Hosts with the application exporter report it for both targets | critical |
+| `XianStoreIntegrityFailure` | the node refused a stored block that fails its integrity check, until it restarts | critical |
 | `XianValidatorNotSigning` | precommit lag exceeds ten heights for a minute while the local head advances | critical |
 | `XianValidatorSignerUnavailable` | active validator lacks a signer session for one minute | critical |
 | `XianValidatorSigningFailures` | active validator recorded a signing failure in the last five minutes | warning |
