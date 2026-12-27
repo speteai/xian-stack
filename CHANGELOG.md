@@ -6,19 +6,6 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
 
 ## Unreleased
 
-### Added
-
-- `monitoring/alertmanager/payout_alert.py` raises an alert for every payout from the
-  treasury that waits, so that validators can still cancel a wrong one.
-- The core and full localnet E2E suites check that an approved payout waits seven days
-  and that its voters can cancel it.
-- `scripts/launch_rehearsal.py` starts the mainnet draft with throwaway accounts and
-  checks the bonus stakes of the validators and the payments of the foundation.
-
-### Changed
-
-- The localnet E2E suites expect the registration payment to stay as own stake.
-
 ## 0.6.0 - 2026-12-25
 
 ### Added
@@ -31,6 +18,12 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
   with the native application and stops at the first block on which the two
   disagree. `LOCALNET_E2E_NATIVE_APP_BIN` names an existing `xian-replay`;
   without it the suite builds one.
+- `monitoring/alertmanager/payout_alert.py` raises an alert for every payout from the
+  treasury that waits, so that validators can still cancel a wrong one.
+- The core and full localnet E2E suites check that an approved payout waits seven days
+  and that its voters can cancel it.
+- `scripts/launch_rehearsal.py` starts the mainnet draft with throwaway accounts and
+  checks the bonus stakes of the validators and the payments of the foundation.
 
 ### Changed
 
@@ -41,6 +34,7 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
 - The GraphQL proxy stops at the start when `POSTGRAPHILE_RPC_URL` is not set.
   It used the address of a container that no longer exists and answered every
   request with 503.
+- The localnet E2E suites expect the registration payment to stay as own stake.
 
 ### Fixed
 
