@@ -72,8 +72,9 @@ def run_python_script(
         if uv_lock_mode is not None:
             cmd.append(f"--{uv_lock_mode}")
         if uv_with is not None:
+            # Editable, because uv keeps the build of a folder until its version changes.
             for dependency in uv_with:
-                cmd.extend(["--with", str(dependency)])
+                cmd.extend(["--with-editable", str(dependency)])
         if uv_python is not None:
             cmd.extend(["--python", uv_python])
         cmd.extend(["python3", str(script_path), *args])

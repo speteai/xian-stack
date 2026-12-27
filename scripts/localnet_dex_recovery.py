@@ -38,7 +38,7 @@ async def bootstrap_recovery_pool(root: Path, network: Path, suffix: str) -> dic
             "run",
             "--project",
             str(root / "xian-py"),
-            "--with",
+            "--with-editable",
             str(root / "xian-contracting"),
             "python",
             str(root / "xian-stack/scripts/localnet-dex-bootstrap.py"),

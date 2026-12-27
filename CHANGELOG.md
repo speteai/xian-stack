@@ -6,6 +6,11 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
 
 ## Unreleased
 
+### Fixed
+
+- The localnet scripts use the current source of `xian-py` and `xian-contracting`.
+  They kept an older build until the version of the package changed.
+
 ## 0.6.0 - 2026-12-25
 
 ### Added
