@@ -5,12 +5,12 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/stack-env.sh"
 
 export_stack_env
 require_stack_paths
-require_container_runtime
 require_uv
+require_container_runtime
 
 cd "${stack_root}"
 
-python3 ./scripts/release_manifest.py validate
+run_stack_python ./scripts/release_manifest.py validate
 bash -n docker/malachite/run-node.sh
 "${XIAN_CONTAINER_RUNTIME}" compose -f docker-compose-contracting.yml config -q
 "${XIAN_CONTAINER_RUNTIME}" compose --profile monitoring -f docker-compose-monitoring.yml config -q

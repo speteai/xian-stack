@@ -102,8 +102,12 @@ require_stack_paths() {
   done
 }
 
+run_stack_python() {
+  uv run --no-project --python "${XIAN_STACK_PYTHON:-3.14}" python "$@"
+}
+
 require_container_runtime() {
-  XIAN_CONTAINER_RUNTIME="$(python3 "${stack_root}/scripts/container_runtime.py")" || return 1
+  XIAN_CONTAINER_RUNTIME="$(run_stack_python "${stack_root}/scripts/container_runtime.py")" || return 1
   export XIAN_CONTAINER_RUNTIME
   if ! command -v "${XIAN_CONTAINER_RUNTIME}" >/dev/null 2>&1; then
     printf '%s is required but not installed\n' "${XIAN_CONTAINER_RUNTIME}" >&2

@@ -20,8 +20,8 @@ def test_failed_intentkit_compose_check_leaves_env_absent(tmp_path):
         "require_stack_paths() { :; }\n"
         "require_container_runtime() { XIAN_CONTAINER_RUNTIME=docker; }\n"
         "require_uv() { :; }\n"
+        "run_stack_python() { :; }\n"
     )
-    (scripts / "release_manifest.py").touch()
     native_entrypoint = tmp_path / "docker/malachite/run-node.sh"
     native_entrypoint.parent.mkdir(parents=True)
     native_entrypoint.touch()

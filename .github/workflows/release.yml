@@ -57,16 +57,16 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Check the release
-        id: notes
-        uses: xian-technology/xian-meta/.github/actions/check-release@46aad7cfbdef45b0964f031282e79685f8733a74 # main
-        with:
-          tag: ${{ env.RELEASE_TAG }}
-
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.14"
+
+      - name: Check the release
+        id: notes
+        uses: xian-technology/xian-meta/.github/actions/check-release@62252d917dbbaecee275061d1ec4d4b1f745a5c4 # main
+        with:
+          tag: ${{ env.RELEASE_TAG }}
 
       - name: Select and validate the approved release recipe
         id: resolve
@@ -100,16 +100,16 @@ jobs:
           npm ci --dry-run --include=dev --ignore-scripts --no-audit --no-fund
           npm audit --include=dev --audit-level=info
 
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.14"
+
       - name: Check out pinned localnet dependencies
         uses: ./xian-stack/.github/actions/checkout-localnet
         with:
           manifest: ${{ needs.release-manifest.outputs.manifest_file }}
           products: 'true'
-
-      - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: "3.14"
 
       - name: Install uv
         run: python -m pip install uv
@@ -210,6 +210,11 @@ jobs:
           repository: ${{ needs.release-manifest.outputs.xian_py_repository }}
           ref: ${{ needs.release-manifest.outputs.xian_py_ref }}
           path: xian-py
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.14"
 
       - name: Restore frozen Rust wheel dependencies
         run: |
@@ -421,6 +426,11 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.14"
+
       - name: Restore frozen Rust wheel dependencies
         run: |
           python xian-stack/scripts/release_rust_inputs.py \
@@ -455,7 +465,7 @@ jobs:
           path: release-assets
 
       - name: Create GitHub release
-        uses: xian-technology/xian-meta/.github/actions/github-release@46aad7cfbdef45b0964f031282e79685f8733a74 # main
+        uses: xian-technology/xian-meta/.github/actions/github-release@62252d917dbbaecee275061d1ec4d4b1f745a5c4 # main
         with:
           tag: ${{ env.RELEASE_TAG }}
           name: xian-stack

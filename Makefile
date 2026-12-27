@@ -30,7 +30,8 @@ MALACHITE_INTENTKIT_ARGS = --intentkit \
 endif
 XIAN_JS_DIR ?= ../xian-js
 XIAN_PY_DIR ?= ../xian-py
-XIAN_STACK_PYTHON ?= 3.14
+export XIAN_STACK_PYTHON ?= 3.14
+STACK_PYTHON = uv run --no-project --python "$(XIAN_STACK_PYTHON)" python
 VALIDATOR_IMAGE ?= xian-validator:local
 XIAN_DOCKER_LOG_MAX_FILE_MB ?= 50
 XIAN_DOCKER_LOG_MAX_FILES ?= 5
@@ -154,7 +155,7 @@ LOCALNET_PORT_OFFSET ?= 0
 LOCALNET_GENESIS_PROFILE ?= standard
 LOCALNET_LOG_NODE ?= 0
 LOCALNET_LOG_LINES ?= 50
-MALACHITE_BACKEND = python3 ./scripts/backend.py
+MALACHITE_BACKEND = $(STACK_PYTHON) ./scripts/backend.py
 MALACHITE_REPO_ARGS = --abci-dir "$(XIAN_ABCI_DIR)" --configs-dir "$(XIAN_CONFIGS_DIR)"
 MALACHITE_NODE_BIN = $(abspath $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),$(XIAN_ABCI_DIR)/malachite-node/target))/release/xian-malachite
 
@@ -202,7 +203,7 @@ abci-build:
 		-t xian-node-malachite:local -f docker/xian-node.Dockerfile .
 
 validator-build:
-	python3 scripts/validator_manifest.py build --image "$(VALIDATOR_IMAGE)" \
+	$(STACK_PYTHON) scripts/validator_manifest.py build --image "$(VALIDATOR_IMAGE)" \
 		--xian-abci="$(XIAN_ABCI_DIR)" --xian-contracting="$(XIAN_CONTRACTING_DIR)" \
 		--dockerfile docker/xian-validator.Dockerfile \
 		$(if $(filter 1,$(VALIDATOR_STRICT)),--strict) $(if $(VALIDATOR_MANIFEST),--manifest "$(VALIDATOR_MANIFEST)")

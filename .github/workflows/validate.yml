@@ -17,6 +17,11 @@ jobs:
         with:
           path: xian-stack
 
+      - name: Set up Python 3.14
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.14"
+
       - name: Check out pinned native and product dependencies
         uses: ./xian-stack/.github/actions/checkout-localnet
         with:
@@ -58,11 +63,6 @@ jobs:
           for crate in xian-compiler-core xian-vm-core; do
             cargo audit --no-fetch --deny unsound --deny yanked --file "xian-contracting/packages/$crate/Cargo.lock"
           done
-
-      - name: Set up Python 3.14
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: "3.14"
 
       - name: Install uv
         run: python -m pip install uv
@@ -120,6 +120,11 @@ jobs:
         with:
           path: xian-stack
 
+      - name: Set up Python 3.14
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.14"
+
       - name: Check out pinned native and product dependencies
         uses: ./xian-stack/.github/actions/checkout-localnet
 
@@ -132,11 +137,6 @@ jobs:
 
       - name: Report resolved sibling revisions
         run: python3 xian-meta/scripts/report_workspace_shas.py --workspace-root .
-
-      - name: Set up Python 3.14
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: "3.14"
 
       - name: Install uv
         run: python -m pip install uv
