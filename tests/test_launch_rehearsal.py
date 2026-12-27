@@ -51,3 +51,31 @@ def test_everybody_can_pay_fees_and_the_supply_stays_the_same(prepared):
 def test_private_keys_are_not_readable_by_others(prepared):
     network, _ = prepared
     assert (network.home / "foundation-accounts.json").stat().st_mode & 0o077 == 0
+
+
+def test_relative_paths_name_the_same_files_in_the_folder_of_a_node(tmp_path, monkeypatch):
+    """The nodes run in folders of their own, so they need whole paths."""
+    monkeypatch.chdir(tmp_path)
+    given = {}
+
+    def prepare(home, configs, *_):
+        given.update(home=home, configs=configs)
+        (tmp_path / "net").mkdir()
+        (tmp_path / "net" / GENESIS).write_text('{"genesis_time": "2026-01-01T00:00:00+00:00"}')
+
+    async def check(*_):
+        return None
+
+    monkeypatch.setattr(launch_rehearsal, "prepare", prepare)
+    monkeypatch.setattr(launch_rehearsal, "check", check)
+    monkeypatch.setattr(launch_rehearsal, "stop", lambda _: None)
+    monkeypatch.setattr(launch_rehearsal, "start", lambda _, **options: given.update(options))
+    paths = ["net", "--configs", "configs", "--app-bin", "bin/app", "--node-bin", "bin/node"]
+    monkeypatch.setattr(sys, "argv", ["launch_rehearsal.py", *paths])
+
+    assert launch_rehearsal.main() == 0
+
+    assert given["home"] == tmp_path / "net"
+    assert given["configs"] == tmp_path / "configs"
+    assert given["app_bin"] == tmp_path / "bin/app"
+    assert given["node_bin"] == tmp_path / "bin/node"

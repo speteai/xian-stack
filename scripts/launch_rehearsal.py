@@ -40,6 +40,11 @@ REFUSED_CALL_CHI = 4_000  # a call that must fail cannot be simulated first
 MEMBERS = ("first", "second", "lost", "spare")
 
 
+def whole_path(text: str) -> Path:
+    """The nodes run in folders of their own, so a relative path would miss there."""
+    return Path(text).expanduser().absolute()
+
+
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
@@ -300,10 +305,12 @@ async def check(network: Localnet, ends: float):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
-    parser.add_argument("home", type=Path, help="a new folder for the network")
-    parser.add_argument("--configs", type=Path, required=True, help="checkout of xian-configs")
-    parser.add_argument("--app-bin", type=Path, required=True)
-    parser.add_argument("--node-bin", type=Path, required=True)
+    parser.add_argument("home", type=whole_path, help="a new folder for the network")
+    parser.add_argument(
+        "--configs", type=whole_path, required=True, help="checkout of xian-configs"
+    )
+    parser.add_argument("--app-bin", type=whole_path, required=True)
+    parser.add_argument("--node-bin", type=whole_path, required=True)
     parser.add_argument("--validators", type=int, choices=(1, 4, 5), default=5)
     parser.add_argument("--port-offset", type=int, default=0)
     parser.add_argument("--year-ends-in", type=float, default=5, help="minutes from now")
