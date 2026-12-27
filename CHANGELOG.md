@@ -6,11 +6,6 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
 
 ## Unreleased
 
-### Fixed
-
-- The localnet scripts use the current source of `xian-py` and `xian-contracting`.
-  They kept an older build until the version of the package changed.
-
 ## 0.6.0 - 2026-12-25
 
 ### Added
@@ -45,6 +40,8 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
 
 ### Fixed
 
+- The localnet scripts use the current source of `xian-py` and `xian-contracting`.
+  They kept an older build until the version of the package changed.
 - A stopped chain raises one critical alert, `XianBlockProductionStalled`, after
   about seven minutes. It reads the height of Malachite, so it also works on a
   host with the native validator image, where no alert came before. The second
