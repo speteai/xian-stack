@@ -12,7 +12,7 @@ tests:
     input_series:
       - series: 'malachitebft_core_consensus_connected_peers{job="xian_malachite",instance="malachite:26660",chain_id="xian-test-1"}'
         values: '6x30'
-      - series: 'xian_current_block_height{job="xian_abci",instance="abci:9108",chain_id="xian-test-1"}'
+      - series: 'xian_validator_head_height{job="xian_malachite",instance="malachite:26660",chain_id="xian-test-1"}'
         values: '100+12x30'
       - series: 'node_filesystem_avail_bytes{job="xian_node",instance="node-exporter:9100",device="/dev/sda1",fstype="ext4",mountpoint="/"}'
         values: '50x30'
@@ -76,10 +76,12 @@ tests:
               summary: The node has fewer than two peers
               description: Malachite has had fewer than two connected peers for ten minutes; losing one more peer isolates the node.
 
-  - name: a committed height that stops moving is a stall
+  - name: a stopped chain raises one alert on a host that reports its height twice
     interval: 1m
     input_series:
       - series: 'xian_current_block_height{job="xian_abci",instance="abci:9108",chain_id="xian-test-1"}'
+        values: '100+12x5 160x15'
+      - series: 'xian_validator_head_height{job="xian_malachite",instance="malachite:26660",chain_id="xian-test-1"}'
         values: '100+12x5 160x15'
     alert_rule_test:
       - eval_time: 6m
@@ -90,8 +92,8 @@ tests:
           - exp_labels:
               severity: critical
               profile: shared_network
-              job: xian_abci
-              instance: abci:9108
+              job: xian_malachite
+              instance: malachite:26660
               chain_id: xian-test-1
             exp_annotations:
               summary: No block was committed for five minutes
@@ -416,19 +418,3 @@ tests:
         alertname: XianBdsRecoveryStalled
       - eval_time: 22m
         alertname: XianBdsMetricsRefreshFailed
-
-  - name: prolonged loss of block progress resolves when the chain advances
-    interval: 1m
-    input_series:
-      - series: 'xian_current_block_height{job="xian_abci",instance="a"}'
-        values: '100x35 101+1x5'
-    alert_rule_test:
-      - eval_time: 35m
-        alertname: XianSharedNetworkBlockProgressStalled
-        exp_alerts:
-          - exp_labels: {job: xian_abci, instance: a, severity: critical, profile: shared_network}
-            exp_annotations:
-              summary: Block progress appears stalled
-              description: Block height has not advanced over the last fifteen minutes on a shared-network posture.
-      - eval_time: 38m
-        alertname: XianSharedNetworkBlockProgressStalled

@@ -36,16 +36,6 @@ groups:
         annotations:
           summary: Malachite metrics target is down
           description: The Malachite metrics endpoint has been unreachable for more than two minutes.
-      - alert: XianSharedNetworkBlockProgressStalled
-        # Only Malachite reports a height on hosts with the native image.
-        expr: delta(xian_current_block_height[15m]) < 1 or delta(xian_validator_head_height[15m]) < 1
-        for: 15m
-        labels:
-          severity: critical
-          profile: shared_network
-        annotations:
-          summary: Block progress appears stalled
-          description: Block height has not advanced over the last fifteen minutes on a shared-network posture.
       - alert: XianStoreIntegrityFailure
         expr: sum without (reader) (xian_store_integrity_failures_total) > 0
         labels:

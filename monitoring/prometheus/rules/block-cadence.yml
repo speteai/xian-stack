@@ -2,8 +2,9 @@ groups:
   - name: xian_block_cadence
     rules:
       - alert: XianBlockProductionStalled
-        # Only Malachite reports a height on hosts with the native image.
-        expr: delta(xian_current_block_height[5m]) < 1 or delta(xian_validator_head_height[5m]) < 1
+        # Malachite reports the height on every host. The application exporter
+        # repeats it where there is one, which would raise the alert twice.
+        expr: delta(xian_validator_head_height[5m]) < 1
         for: 2m
         labels:
           severity: critical

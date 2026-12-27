@@ -31,9 +31,11 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
 
 ### Fixed
 
-- The block progress alerts also watch the height Malachite reports. On a host
-  with the native validator image, which has no application exporter, a stopped
-  chain raised no alert at all.
+- A stopped chain raises one critical alert, `XianBlockProductionStalled`, after
+  about seven minutes. It reads the height of Malachite, so it also works on a
+  host with the native validator image, where no alert came before. The second
+  alert, `XianSharedNetworkBlockProgressStalled`, is gone. Remove the name from
+  your own alert routes.
 - The GraphQL proxy accepts the index schema the node writes. It answered
   every request with 503.
 - The node gets 120 seconds to load its state at the start, so a large state

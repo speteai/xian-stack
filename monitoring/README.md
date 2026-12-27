@@ -47,7 +47,7 @@ host directly when it runs outside that VM.
 | Alert | Fires when | Severity |
 | --- | --- | --- |
 | `XianNodeInfoMissing` | A reachable `xian_abci` target omits node information or committed height for two minutes | critical |
-| `XianBlockProductionStalled` / `XianSharedNetworkBlockProgressStalled` | Committed height stops advancing for 5 / 15 minutes. Hosts with the application exporter report it for both targets | critical |
+| `XianBlockProductionStalled` | Malachite's committed height has not advanced for five minutes. It fires after about seven minutes | critical |
 | `XianStoreIntegrityFailure` | the node refused a stored block that fails its integrity check, until it restarts | critical |
 | `XianValidatorNotSigning` | precommit lag exceeds ten heights for a minute while the local head advances | critical |
 | `XianValidatorSignerUnavailable` | active validator lacks a signer session for one minute | critical |
