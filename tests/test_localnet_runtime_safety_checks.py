@@ -196,3 +196,33 @@ def test_jail_cycle_reports_a_decision_without_effect(jail_network, fault):
     with pytest.raises(E2EError):
         asyncio.run(jail_network.check())
     assert jail_network.votes[-1] == fault
+
+
+@pytest.mark.parametrize("consensus_power", [10, 15])
+def test_a_power_vote_has_to_reach_consensus(monkeypatch, consensus_power):
+    import asyncio
+
+    import localnet_runtime_safety_checks as checks
+
+    nodes = [SimpleNamespace(moniker=f"node-{i}") for i in range(2)]
+
+    async def rpc(session, node, method):
+        if method == "status":
+            return {"validator_info": {"address": node.moniker.upper()}}
+        powers = {"NODE-0": "10", "NODE-1": str(consensus_power)}
+        return {"validators": [{"address": a, "voting_power": p} for a, p in powers.items()]}
+
+    async def height(session, node):
+        return 7
+
+    async def wait_height(session, node, target):
+        assert target == 10  # a validator update takes effect two blocks later
+
+    for function in (rpc, height, wait_height):
+        monkeypatch.setattr(checks, function.__name__, function)
+    check = checks.voting_power_check(object(), nodes, nodes[1], 15)
+    if consensus_power == 15:
+        asyncio.run(check)
+    else:
+        with pytest.raises(E2EError, match="node-0: consensus gives node-1 power 10, not 15"):
+            asyncio.run(check)

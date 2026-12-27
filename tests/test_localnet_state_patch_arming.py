@@ -213,3 +213,48 @@ def test_partial_peer_stop_failure_still_restarts_the_network(tmp_path, monkeypa
 
     runner.restart_localnet_and_wait_ready.assert_awaited_once()
     runner.approve_governance_proposal.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("applied", "indexed", "error"),
+    [
+        (True, True, None),
+        (False, True, "patch did not change the state"),
+        (True, False, "index does not list the patch"),
+    ],
+)
+def test_the_patch_phase_requires_the_patched_state(tmp_path, monkeypatch, applied, indexed, error):
+    from contextlib import asynccontextmanager
+
+    e2e, runner, _ = arming_runner(tmp_path, monkeypatch)
+    status = {"mode": "patched", "patch_count": 1} if applied else {"mode": "baseline"}
+    runner.contracts = {"patch_target": "con_patch"}
+    runner.run_id = "run"
+    runner.start_node_runtime = AsyncMock()
+    runner.wait_past_patch_activation = AsyncMock(return_value=120.0)
+    monkeypatch.setattr(e2e, "wait_for_bds_indexed", AsyncMock())
+
+    async def abci_query(session, rpc_url, path):
+        if path == "/get/governance.metadata:min_patch_delay_blocks":
+            return 2
+        if path == "/state_patches_for_block/110" and indexed:
+            return [{"patches": f'[{{"patch_id": "localnet-e2e-{e2e.short_hash("run")}"}}]'}]
+        return []
+
+    monkeypatch.setattr(e2e, "fetch_abci_query", abci_query)
+
+    async def call(contract, function, kwargs):
+        # The governance record says "applied" in both cases.
+        return {"status": "applied"} if contract == "governance" else status
+
+    @asynccontextmanager
+    async def client(wallet, index, session):
+        yield SimpleNamespace(refresh_nonce=AsyncMock(), call=call)
+
+    runner.client = client
+    if error is None:
+        details = asyncio.run(runner.state_patch_phase(object()))
+        assert details["patch_target_status"] == status
+    else:
+        with pytest.raises(e2e.E2EError, match=error):
+            asyncio.run(runner.state_patch_phase(object()))

@@ -14,6 +14,7 @@ from localnet_chain_checks import (
     wallet,
 )
 from localnet_e2e_support import short_hash
+from localnet_health_checks import validator_powers
 
 # The probe calls and failed deploys below use at most ~1,500 chi on the rev-11 VM.
 
@@ -427,6 +428,27 @@ async def invalid_registration_check(runner, session):
     return {"contract": name, "failure": failure, "validator_count": len(validators_before)}
 
 
+async def settled_validators(session, nodes):
+    """The consensus validators of each node, two blocks after the change that caused them."""
+    target = max([await height(session, node) for node in nodes]) + 3
+    settled = {}
+    for node in nodes:
+        await wait_height(session, node, target)
+        settled[node.moniker] = (await rpc(session, node, "validators"))["validators"]
+    return settled
+
+
+async def voting_power_check(session, nodes, member, power):
+    """The contract may record a new power that the votes of the member do not carry."""
+    address = (await rpc(session, member, "status"))["validator_info"]["address"]
+    for moniker, active in (await settled_validators(session, nodes)).items():
+        actual = validator_powers(active).get(address.upper())
+        require(
+            actual == power,
+            f"{moniker}: consensus gives {member.moniker} power {actual}, not {power}",
+        )
+
+
 async def jail_cycle_check(runner, session, proposer, voters, member):
     """Jailing takes a validator out of consensus. Unjailing alone does not bring it back."""
     counts = []
@@ -438,12 +460,8 @@ async def jail_cycle_check(runner, session, proposer, voters, member):
         await runner.approve_members_vote(
             proposer, voters, type_of_vote=vote, arg=arg, label_prefix=vote.replace("_", "-")
         )
-        # A validator update takes effect two blocks after the vote that caused it.
-        target = max([await height(session, node) for node in runner.nodes]) + 3
-        for node in runner.nodes:
-            await wait_height(session, node, target)
-            active = len((await rpc(session, node, "validators"))["validators"])
-            require(active == expected, f"{node.moniker}: {active} validators after {vote}")
+        for moniker, active in (await settled_validators(session, runner.nodes)).items():
+            require(len(active) == expected, f"{moniker}: {len(active)} validators after {vote}")
         await uniform_state(runner, session, {f"validators.jailed:{member}": jailed})
         counts.append(expected)
     await agreement(session, runner.nodes, window=1)

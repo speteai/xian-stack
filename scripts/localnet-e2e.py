@@ -5081,6 +5081,8 @@ class ApplicationChecks:
             }
             if len(comparison_keys) != 1:
                 raise E2EError("simulation results diverged across validators")
+            if simulation_results[0]["status"] != 0:
+                raise E2EError(f"the swap simulation failed everywhere: {simulation_results[0]}")
 
         return {
             "consensus": consensus,
@@ -5290,7 +5292,11 @@ class ApplicationChecks:
             node3_wallet,
             node4_wallet,
         ) = self.validator_wallets
-        from localnet_runtime_safety_checks import invalid_registration_check, jail_cycle_check
+        from localnet_runtime_safety_checks import (
+            invalid_registration_check,
+            jail_cycle_check,
+            voting_power_check,
+        )
 
         invalid_registration = await invalid_registration_check(self, session)
         node3_key = self.nodes[3].account_public_key
@@ -5363,6 +5369,7 @@ class ApplicationChecks:
                 )
             if node4_power_record["power"] != 15:
                 raise E2EError("restarted validator did not converge to the updated member power")
+            await voting_power_check(session, self.nodes, self.nodes[3], 15)
 
             async with self.client(node4_wallet, 4, session) as node4_client:
                 remove_vote = await self.approve_members_vote(
@@ -5828,6 +5835,8 @@ class ApplicationChecks:
                 "get_status",
                 {},
             )
+            if normalize_value(contract_status) != {"mode": "patched", "patch_count": 1}:
+                raise E2EError(f"the approved patch did not change the state: {contract_status}")
             local_bundles = await fetch_abci_query(
                 session,
                 service.rpc_url,
@@ -5848,6 +5857,8 @@ class ApplicationChecks:
                 service.rpc_url,
                 f"/state_patches_for_block/{activation_height}",
             )
+            if patch_id not in json.dumps(normalize_value(indexed_state_patches_for_block)):
+                raise E2EError(f"the index does not list the patch at block {activation_height}")
         print(
             "[localnet-e2e] 13-state-patch restarting node-4 after activation",
             flush=True,
