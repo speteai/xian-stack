@@ -24,6 +24,30 @@ can't cancel it and two of five can. The second payout keeps waiting, so the res
 catch-up and replay phases carry it along. The suite does not move the clock, so it never
 sees the payment itself.
 
+### Shares at launch
+
+`scripts/launch_rehearsal.py` is a run of its own. It fills the mainnet draft of
+`xian-configs` with throwaway accounts, checks it like a final genesis, and dates it one
+year back less a few minutes, so that the bonus year ends while the network runs:
+
+```bash
+../xian-cli/.venv/bin/python scripts/launch_rehearsal.py /tmp/launch-rehearsal \
+  --configs ../xian-configs \
+  --app-bin ../xian-abci/.venv/bin/xian-abci \
+  --node-bin ../xian-abci/malachite-node/target/release/xian-malachite
+```
+
+It checks, with the same values on every node:
+
+- each of the five validators has 500,000 XIAN of own stake and can't take it out
+- `con_foundation` pays with two votes and not with one, and replaces a lost member
+- a fee share for the foundation arrives at `con_foundation`
+- a validator removed before the date leaves its bonus to the DAO, one removed after
+  the date gets it back as an unbond
+
+`--validators 1` runs everything but the removals. The network stops at the end.
+Delete its folder afterwards, it holds the private keys.
+
 ### Replay with the native application
 
 The validators of these suites run the Python application, the validator image

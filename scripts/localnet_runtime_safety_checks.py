@@ -405,7 +405,7 @@ async def invalid_registration_check(runner, session):
             f"currency.balances:{name}",
             "currency.balances:validators",
             f"validators.pending_registrations:{name}",
-            f"validators.holdings:{name}",
+            f"validators.self_bond:{name}",
             f"currency.approvals:{name}:validators",
         ]
         before = {key: await query(session, runner.nodes[0], f"/get/{key}") for key in keys}

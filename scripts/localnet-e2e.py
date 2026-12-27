@@ -5484,6 +5484,8 @@ class ApplicationChecks:
                     "get_validator",
                     {"account": node3_key},
                 )
+                if validator_record["self_bond"] != registration_fee:
+                    raise E2EError("the registration payment is not the own stake of node3")
 
                 expected_active_accounts = {node.account_public_key for node in self.nodes}
                 auto_policy_vote = await self.approve_members_vote(
@@ -5603,6 +5605,13 @@ class ApplicationChecks:
                         label="hybrid-standby-unregister",
                         chi=GOVERNANCE_TX_CHI,
                     )
+                    standby_unbonds = await node0.call(
+                        "validators",
+                        "get_pending_unbond_ids",
+                        {"owner": standby_wallet.public_key},
+                    )
+                    if len(standby_unbonds) != 1:
+                        raise E2EError("the stake of the unregistered candidate is not unbonding")
 
                 restore_manual_vote = await self.approve_members_vote(
                     node0,

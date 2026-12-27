@@ -12,6 +12,12 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
   treasury that waits, so that validators can still cancel a wrong one.
 - The core and full localnet E2E suites check that an approved payout waits seven days
   and that its voters can cancel it.
+- `scripts/launch_rehearsal.py` starts the mainnet draft with throwaway accounts and
+  checks the bonus stakes of the validators and the payments of the foundation.
+
+### Changed
+
+- The localnet E2E suites expect the registration payment to stay as own stake.
 
 ## 0.6.0 - 2026-12-25
 
