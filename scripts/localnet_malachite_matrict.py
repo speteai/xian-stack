@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 import aiohttp
+from localnet_accounts import check_new_account
 from localnet_matrict import (
     ATOMS,
     NODES,
@@ -231,6 +232,7 @@ async def qualify(args):
                 final["ledger_sha256"] == funded.final["ledger_sha256"],
                 "rejected spend changed private history",
             )
+            await check_new_account(ledger)
             report = {
                 "engine": "malachite",
                 "validators": len(urls),

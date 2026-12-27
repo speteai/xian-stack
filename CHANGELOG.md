@@ -24,6 +24,8 @@ Earlier releases are on [GitHub](https://github.com/xian-technology/xian-stack/r
   and that its voters can cancel it.
 - `scripts/launch_rehearsal.py` starts the mainnet draft with throwaway accounts and
   checks the bonus stakes of the validators and the payments of the foundation.
+- The launch rehearsal and the private payment networks of the E2E suites check that a
+  new account made from a phrase receives and sends at once, twice for the same price.
 
 ### Changed
 

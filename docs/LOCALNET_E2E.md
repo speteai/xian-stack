@@ -41,6 +41,8 @@ It checks, with the same values on every node:
 
 - each of the five validators has 500,000 XIAN of own stake and can't take it out
 - `con_foundation` pays with two votes and not with one, and replaces a lost member
+- the paid account is new: it sends twice for the same price, and every node then has its
+  keys
 - a fee share for the foundation arrives at `con_foundation`
 - a validator removed before the date leaves its bonus to the DAO, one removed after
   the date gets it back as an unbond

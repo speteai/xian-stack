@@ -18,6 +18,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
+from localnet_accounts import new_account, send_twice
 from malachite_localnet import (
     GENESIS,
     VALIDATOR_KEY,
@@ -233,7 +234,8 @@ class Rehearsal:
 
     async def check_foundation(self):
         first, second, lost, spare = (self.members[name] for name in MEMBERS)
-        payee = create_account_master(self.network.chain_id, policy_version=2)["sender"]
+        account = new_account()
+        payee = account.public_key
         pay = ("currency", "transfer", {"amount": 1000, "to": payee})
         number = await self.propose(first, pay)
         await self.vote(first, number)
@@ -256,6 +258,7 @@ class Rehearsal:
         await self.vote(first, number)
         await self.execute(spare, number)
         require(await self.balance(payee) == 2000, "the new member could not decide")
+        await send_twice([node.rpc_url for node in self.network.nodes], account)
 
     # -- the validators --------------------------------------------------
 

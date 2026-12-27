@@ -58,6 +58,9 @@ committed block ID, the successor header’s application hash, and the final
 state of the pool, including 107 notes, six spent serials and 52 XIAN in
 escrow.
 
+At the end the sponsor pays a new account that was made from a recovery phrase.
+It sends twice for the same price, and every validator then has its keys.
+
 The gate also changes one bit of the pool ID in an otherwise identical genesis
 and requires a different state root. The standalone command prints its JSON
 report to stdout. Only share the sanitized proof produced by the E2E exporter.

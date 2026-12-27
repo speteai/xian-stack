@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 import aiohttp
+from localnet_accounts import check_new_account
 from localnet_malachite_matrict import (
     MalachiteRPC,
     create_owners,
@@ -186,6 +187,7 @@ async def rehearse(net, js):
         require(await ledger.checkpoint(initial["height"]) == initial, "restart changed history")
         if private:
             await verify_spent(ledger, *pool)
+            await check_new_account(ledger)
             await payment(ledger, recipient)
         checkpoint = await recover_peer(net, ledger, recipient)
         await verify_network(rpc, genesis, checkpoint["height"])
