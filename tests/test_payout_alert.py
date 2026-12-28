@@ -113,7 +113,12 @@ def test_a_waiting_payout_becomes_an_alert_with_everything_needed_to_judge_it(se
         "proposal_id": "2",
     }
     text = alert["annotations"]["description"]
-    for part in ("2500000.5 currency", ALICE, "not before 2027-01-03 12:07:54 UTC", "cancel_payout(2)"):
+    for part in (
+        "2500000.5 currency",
+        ALICE,
+        "not before 2027-01-03 12:07:54 UTC",
+        "cancel_payout(2)",
+    ):
         assert part in text
     # Without a start, Alertmanager dates the alert to its end, an hour ahead.
     assert datetime.fromisoformat(alert["startsAt"]) <= datetime.now(UTC)
