@@ -59,7 +59,7 @@ def describe(number: str, payout: dict) -> str:
         [amount] = amount.values()
     return (
         f"Proposal {number} pays {amount} {payout['contract_name']} from the treasury to "
-        f"{payout['to']}, from {payout['payable_at'][:19]} UTC on. If that is wrong, the "
+        f"{payout['to']}, not before {payout['payable_at'][:19]} UTC. If that is wrong, the "
         f"validators of the vote can stop it with dao.cancel_payout({number}) until it has run."
     )
 
