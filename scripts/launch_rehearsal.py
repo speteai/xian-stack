@@ -34,6 +34,9 @@ from xian_py import XianAsync
 from xian_py.account_master import account_backup_from_master, create_account_master
 from xian_py.hybrid import HybridWallet
 
+# The manifest checks of xian-configs read manifests with xian-cli.
+sys.path.insert(0, str(Path(__file__).absolute().parents[2] / "xian-cli" / "src"))
+
 BONUS = 500_000
 YEAR = timedelta(days=365)
 FEE_MONEY = 1_000  # for each account that sends transactions
